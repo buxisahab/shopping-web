@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "products": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142'"
+    },
+    "orders": {
+      ".read": "auth != null && (auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142' || (query.orderByChild == 'userId' && query.equalTo == auth.uid))",
+      ".indexOn": ["userId"],
+      "$orderId": {
+        ".read": "auth != null && (auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142' || data.child('userId').val() === auth.uid)",
+        ".write": "auth != null && (auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142' || (!data.exists() && newData.child('userId').val() === auth.uid))"
+      }
+    },
+    "users": {
+      ".read": "auth != null && auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142'",
+      "$userId": {
+        ".read": "auth != null && (auth.uid === $userId || auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142')",
+        ".write": "auth != null && (auth.uid === $userId || auth.uid === 'yoYbQWT2ROT7G4tACy0xBMlRB142')"
+      }
+    }
+  }
+}
