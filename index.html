@@ -335,6 +335,25 @@
         }
 
         // ==========================================
+        // TELEGRAM NOTIFICATION CONFIG
+        // ==========================================
+        const TG_BOT_TOKEN = '8650345595:AAHsZimqfgkNJstjMa33W-mUAsszeXD_Lo0';
+        const TG_CHAT_ID = '5043131111';
+
+        function sendTelegramNotification(message) {
+            const url = `https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`;
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chat_id: TG_CHAT_ID,
+                    text: message,
+                    parse_mode: 'HTML'
+                })
+            }).catch(err => console.error("Telegram Error:", err));
+        }
+
+        // ==========================================
         // APP STATE
         // ==========================================
         let currentUser = null;
@@ -598,6 +617,16 @@
                 updateCartUI();
                 document.getElementById('cartSidebar').classList.remove('active');
                 showToast("Order placed successfully!", "success");
+
+                // Send Telegram Notification
+                const tgMsg = `🛍️ <b>New Order Received!</b>\n\n` +
+                              `<b>Order ID:</b> #${newOrderRef.key.slice(-6).toUpperCase()}\n` +
+                              `<b>Customer:</b> ${orderData.customerName}\n` +
+                              `<b>Phone:</b> ${orderData.phone}\n` +
+                              `<b>Total:</b> ₹${orderData.totalPrice}\n` +
+                              `<b>Address:</b> ${orderData.address}`;
+                sendTelegramNotification(tgMsg);
+
             }).catch((err) => {
                 showToast("Failed to place order: " + err.message, "error");
             });
@@ -675,11 +704,29 @@
                         </div>
                         <div>
                             <span class="order-status status-${order.status}">${order.status}</span>
+                            ${order.status === 'Delivered' ? `<button class="auth-btn" style="padding: 4px 10px; font-size: 0.7rem; margin-left: 10px;" onclick="requestExchange('${order.id}')">Request Exchange</button>` : ''}
                         </div>
                     `;
                     orderList.appendChild(div);
                 });
             }, { onlyOnce: true });
+        }
+
+        window.requestExchange = function(orderId) {
+            if(!confirm("Are you sure you want to request an exchange for this order?")) return;
+            
+            update(ref(db, 'orders/' + orderId), {
+                status: 'Exchange'
+            }).then(() => {
+                showToast("Exchange request sent!", "success");
+                openOrders(); // Refresh list
+
+                // Send Telegram Notification
+                const tgMsg = `🔄 <b>Exchange Requested!</b>\n\n` +
+                              `<b>Order ID:</b> #${orderId.slice(-6).toUpperCase()}\n` +
+                              `<b>User:</b> ${currentUser.email}`;
+                sendTelegramNotification(tgMsg);
+            }).catch(err => showToast(err.message, "error"));
         }
 
         // ==========================================
