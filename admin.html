@@ -496,8 +496,9 @@
                 tr.innerHTML = `
                     <td style="font-family: monospace;">#${o.id.slice(-6).toUpperCase()}</td>
                     <td>
-                        <div style="font-weight: 500;">${o.userEmail || 'Guest'}</div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">${o.products.length} items</div>
+                        <div style="font-weight: 600;">${o.customerName || 'Customer'}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">${o.userEmail} | ${o.phone || 'N/A'}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${o.address}">${o.address || 'N/A'}</div>
                     </td>
                     <td style="font-weight: 600;">₹${parseFloat(o.totalPrice).toFixed(2)}</td>
                     <td>${date}</td>

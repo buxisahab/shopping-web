@@ -219,6 +219,18 @@
             <button class="close-modal" id="closeAuth">&times;</button>
             <h2 id="authTitle">Welcome Back</h2>
             <form id="authForm">
+                <div class="form-group signup-only" style="display:none;">
+                    <label>Full Name</label>
+                    <input type="text" id="authName">
+                </div>
+                <div class="form-group signup-only" style="display:none;">
+                    <label>Phone Number</label>
+                    <input type="tel" id="authPhone" pattern="[0-9]{10}" title="Please enter exactly 10 digits">
+                </div>
+                <div class="form-group signup-only" style="display:none;">
+                    <label>Delivery Address</label>
+                    <textarea id="authAddress" rows="2" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); outline: none; resize: vertical;"></textarea>
+                </div>
                 <div class="form-group">
                     <label>Email</label>
                     <input type="email" id="authEmail" required>
@@ -267,6 +279,26 @@
             <div class="order-list" id="orderList">
                 <!-- Orders injected here -->
             </div>
+        </div>
+    </div>
+
+    <!-- Complete Profile Modal -->
+    <div class="overlay" id="profileOverlay">
+        <div class="modal profile-form">
+            <h2 style="margin-bottom: 1.5rem; text-align: center;">Complete Profile</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 1.5rem;">Please provide your contact details for delivery.</p>
+            <form id="profileForm">
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" id="profilePhone" pattern="[0-9]{10}" title="Please enter exactly 10 digits" required>
+                </div>
+                <div class="form-group">
+                    <label>Delivery Address</label>
+                    <textarea id="profileAddress" rows="3" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); outline: none;"></textarea>
+                </div>
+                <button type="submit" class="submit-btn" id="profileSubmitBtn">Save & Continue</button>
+                <button type="button" class="btn-secondary" style="width: 100%; margin-top: 0.5rem; padding: 0.75rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;" onclick="document.getElementById('profileOverlay').classList.remove('active')">Cancel</button>
+            </form>
         </div>
     </div>
 
@@ -524,11 +556,33 @@
                 return;
             }
 
+            // Check if user has address and phone
+            get(ref(db, 'users/' + currentUser.uid)).then((snapshot) => {
+                if (snapshot.exists()) {
+                    const userData = snapshot.val();
+                    if (!userData.phone || !userData.address) {
+                        // Show complete profile dialog
+                        document.getElementById('cartSidebar').classList.remove('active');
+                        document.getElementById('profileOverlay').classList.add('active');
+                        return;
+                    }
+                    // User has profile, proceed
+                    placeOrder(userData);
+                } else {
+                    document.getElementById('cartSidebar').classList.remove('active');
+                    document.getElementById('profileOverlay').classList.add('active');
+                }
+            }).catch(err => showToast("Error checking profile", "error"));
+        });
+
+        function placeOrder(userData) {
             const total = cart.reduce((sum, item) => sum + (parseFloat(item.price) * item.qty), 0);
-            
             const orderData = {
                 userId: currentUser.uid,
-                userEmail: currentUser.email,
+                userEmail: currentUser.email || userData.email || '',
+                customerName: userData.name || '',
+                phone: userData.phone || '',
+                address: userData.address || '',
                 products: cart,
                 totalPrice: total,
                 status: 'Pending',
@@ -546,6 +600,38 @@
                 showToast("Order placed successfully!", "success");
             }).catch((err) => {
                 showToast("Failed to place order: " + err.message, "error");
+            });
+        }
+
+        // Profile Form Submission
+        document.getElementById('profileForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const phone = document.getElementById('profilePhone').value;
+            const address = document.getElementById('profileAddress').value;
+            
+            if(!/^\d{10}$/.test(phone)) {
+                showToast("Please enter exactly 10 digits for phone number", "error");
+                return;
+            }
+            
+            const btn = document.getElementById('profileSubmitBtn');
+            btn.textContent = 'Saving...';
+            
+            update(ref(db, 'users/' + currentUser.uid), {
+                phone: phone,
+                address: address
+            }).then(() => {
+                document.getElementById('profileOverlay').classList.remove('active');
+                showToast("Profile updated!", "success");
+                btn.textContent = 'Save & Continue';
+                
+                // Immediately check out after updating profile
+                get(ref(db, 'users/' + currentUser.uid)).then((snapshot) => {
+                    placeOrder(snapshot.val());
+                });
+            }).catch(err => {
+                showToast(err.message, "error");
+                btn.textContent = 'Save & Continue';
             });
         });
 
@@ -639,14 +725,28 @@
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
             if (isSignupMode) {
+                const name = document.getElementById('authName').value;
+                const phone = document.getElementById('authPhone').value;
+                const address = document.getElementById('authAddress').value;
+                
+                if(!/^\d{10}$/.test(phone)) {
+                    showToast("Please enter exactly 10 digits for phone number", "error");
+                    btn.innerHTML = 'Sign Up';
+                    return;
+                }
+
                 createUserWithEmailAndPassword(auth, email, password)
                     .then((userCredential) => {
                         // Create basic profile in DB
                         set(ref(db, 'users/' + userCredential.user.uid), {
                             email: email,
+                            name: name,
+                            phone: phone,
+                            address: address,
                             role: 'user'
                         });
                         showToast("Account created successfully", "success");
+                        document.getElementById('authOverlay').classList.remove('active');
                     })
                     .catch((error) => {
                         showToast(error.message, "error");
@@ -690,6 +790,12 @@
             document.getElementById('toggleAuthMode').innerHTML = isSignupMode ? 
                 "Already have an account? <span>Login</span>" : 
                 "Don't have an account? <span>Sign up</span>";
+            
+            document.querySelectorAll('.signup-only').forEach(el => {
+                el.style.display = isSignupMode ? 'block' : 'none';
+                const input = el.querySelector('input, textarea');
+                if (input) input.required = isSignupMode;
+            });
         });
 
         // ==========================================
