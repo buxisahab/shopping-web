@@ -225,7 +225,7 @@
                 </div>
                 <div class="form-group signup-only" style="display:none;">
                     <label>Phone Number</label>
-                    <input type="tel" id="authPhone" pattern="[0-9]{10}" title="Please enter exactly 10 digits">
+                    <input type="tel" id="authPhone" pattern="[0-9]{10}" title="Please enter exactly 10 digits" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)">
                 </div>
                 <div class="form-group signup-only" style="display:none;">
                     <label>Delivery Address</label>
@@ -290,7 +290,7 @@
             <form id="profileForm">
                 <div class="form-group">
                     <label>Phone Number</label>
-                    <input type="tel" id="profilePhone" pattern="[0-9]{10}" title="Please enter exactly 10 digits" required>
+                    <input type="tel" id="profilePhone" pattern="[0-9]{10}" title="Please enter exactly 10 digits" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)">
                 </div>
                 <div class="form-group">
                     <label>Delivery Address</label>
